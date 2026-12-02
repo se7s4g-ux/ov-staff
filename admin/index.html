@@ -69,6 +69,7 @@ html{background:#030906}body{padding-top:calc(16px + env(safe-area-inset-top));p
 <div class="card"><h2>أجهزة النادل المتصلة <span class="cnt" id="devc">0</span></h2><p class="note">أي جهاز يفتح شاشة الطاقم بيظهر هنا تلقائي. الإيقاف بيقفل الشاشة على الجهاز مع رسالة، والحذف بيشيله من القائمة ويقفله.</p><div id="devs"></div></div>
 <div class="card"><h2>الأصناف المباعة اليوم <span class="cnt" id="soldc"></span></h2><div id="sold"></div></div>
 <div class="card"><h2>طلبات اليوم <span class="cnt" id="ordn"></span></h2><div id="ords"></div></div>
+<div class="card"><h2>الطاولات <span class="cnt" id="tabn"></span></h2><div id="tabs"></div></div>
 <div class="card"><h2>تغيير كلمة السر</h2>
 <input type="password" id="op" placeholder="كلمة السر الحالية" autocomplete="current-password">
 <input type="password" id="np" placeholder="كلمة السر الجديدة (6 حروف على الأقل)" autocomplete="new-password">
@@ -105,6 +106,10 @@ function load(){run('adminData',[TOK],function(D){
   return '<div class="dev"><div class="nm"><b><span class="dot'+(on?'':' off')+'"></span>'+E(d.label)+'</b><div class="it">أضيف '+E(d.first)+' — '+ago(d.last,D.nowMs)+'</div></div><span class="pill '+(d.status==='active'?'p2':'p3')+'">'+(d.status==='active'?'نشط':'موقوف')+'</span><div class="acts"><button class="sm" data-a="'+(d.status==='active'?'pause':'activate')+'" data-i="'+E(d.id)+'">'+(d.status==='active'?'إيقاف':'تفعيل')+'</button><button class="sm del" data-a="delete" data-i="'+E(d.id)+'">حذف</button></div></div>'}).join(''):'<div class="empty">مفيش أجهزة اتسجلت لسه. أول ما شاشة الطاقم تتفتح هتظهر هنا.</div>';
  $('sold').innerHTML=D.sold.length?'<table><tr><th>الصنف</th><th>الكمية</th></tr>'+D.sold.map(function(x){return'<tr><td>'+E(x.n)+'</td><td class="q">× '+x.q+'</td></tr>'}).join('')+'</table>':'<div class="empty">مفيش مبيعات لسه النهاردة</div>';
  $('ords').innerHTML=D.orders.length?'<table><tr><th>الوقت</th><th>طاولة</th><th>الطلب</th><th>الحالة</th></tr>'+D.orders.map(function(x,i){return'<tr><td>'+D.times[i]+'</td><td class="q">'+x.table+'</td><td>'+x.items.map(function(t){return E(t.q+'× '+t.n)}).join('<br>')+'<div class="it">'+x.total+' ر.س</div></td><td><span class="pill '+(x.done?'p2':'p1')+'">'+(x.done?'تم':'جديد')+'</span></td></tr>'}).join('')+'</table>':'<div class="empty">مفيش طلبات النهاردة</div>';
+ var G={},O=[];D.orders.forEach(function(x){var k=String(x.table);if(!G[k]){G[k]={t:k,n:0,sum:0,it:{},open:0};O.push(G[k])}var g=G[k];g.n++;g.sum+=Number(x.total)||0;if(!x.done)g.open++;x.items.forEach(function(t){g.it[t.n]=(g.it[t.n]||0)+Number(t.q)})});
+ O.sort(function(a,b){return (parseFloat(a.t)||0)-(parseFloat(b.t)||0)});
+ $('tabn').textContent=O.length;
+ $('tabs').innerHTML=O.length?O.map(function(g){return'<div class="dev"><div class="nm"><b>طاولة '+E(g.t)+'</b><div class="it">'+Object.keys(g.it).map(function(n){return E(g.it[n]+'× '+n)}).join('<br>')+'</div><div class="it">'+g.n+' طلب · '+(Math.round(g.sum*100)/100)+' ر.س</div></div><span class="pill '+(g.open?'p1':'p2')+'">'+(g.open?'جديد':'تم')+'</span></div>'}).join(''):'<div class="empty">مفيش طاولات طلبت النهاردة</div>';
 })}
 function doLogin(){var pw=$('pw').value;if(!pw)return;$('lbtn').disabled=true;run('adminLogin',[pw],function(r){$('lbtn').disabled=false;
  if(r&&r.ok){TOK=r.token;try{localStorage.setItem('ov_adm',TOK)}catch(e){}$('lerr').textContent='';load()}
