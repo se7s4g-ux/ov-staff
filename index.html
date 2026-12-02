@@ -317,7 +317,7 @@ function poll(){
       const srvIds=new Set(list.map(function(r){return r.id;}));
       requests.forEach(function(r){ if(!r.done && !srvIds.has(r.id)){ r.done=true; r.isNew=false; } });
       ingest(list);
-      api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){});
+      api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; if(!document.querySelector('.tchip[data-c="1"]') && !document.querySelector('.tchip:disabled')) renderTables(); } }).catch(function(){});
       document.getElementById('conn').classList.remove('off');
       document.getElementById('connTxt').textContent='متصل';
     }).catch(()=>{
