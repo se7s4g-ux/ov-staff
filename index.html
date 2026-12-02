@@ -144,7 +144,7 @@ body.adm #viewAdmin{display:block}
 <script>
 (function(){var b=document.body,f=document.getElementById('admFrame'),o=document.getElementById('tabOrd'),a=document.getElementById('tabAdm');
 function show(adm){b.classList.toggle('adm',adm);o.classList.toggle('on',!adm);a.classList.toggle('on',adm);
- if(adm&&!f.getAttribute('src'))f.setAttribute('src','admin/index.html?embed=1');window.scrollTo(0,0)}
+ if(adm){if(f.getAttribute('src')!=='admin/index.html?embed=1')f.setAttribute('src','admin/index.html?embed=1')}else{f.setAttribute('src','about:blank');try{localStorage.removeItem('ov_adm')}catch(e){}}window.scrollTo(0,0)}
 o.onclick=function(){show(false)};a.onclick=function(){show(true)};})();
 </script>
 <script>
