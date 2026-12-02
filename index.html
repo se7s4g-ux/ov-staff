@@ -91,6 +91,15 @@
 .tchip .x{color:#d6ad47;margin-right:6px}
 .tchip.confirm{background:#b3452f;border-color:#b3452f;color:#ffe9e4}
 
+
+.tabs{display:flex;gap:8px;padding:10px 20px 0}
+.tabbtn{flex:1;font-family:inherit;cursor:pointer;border:1px solid var(--line);background:rgba(214,173,71,.08);color:var(--muted);border-radius:12px;padding:10px;font-weight:800;font-size:15px}
+.tabbtn.on{background:linear-gradient(135deg,#d6ad47,#9c7c2c);color:#241a05;border-color:#d6ad47}
+#viewOrders{display:contents}
+#viewAdmin{display:none;flex:1}
+#viewAdmin iframe{width:100%;height:calc(100dvh - 135px);min-height:480px;border:0;display:block}
+body.adm #viewOrders{display:none}
+body.adm #viewAdmin{display:block}
 </style>
 </head>
 <body>
@@ -108,6 +117,8 @@
   <span class="stat"><span class="conn" id="conn"></span> <span id="connTxt">متصل</span></span>
   <span class="stat">الطلبات المفتوحة: <span id="openCount">0</span></span>
 </header>
+<div class="tabs"><button class="tabbtn on" id="tabOrd" type="button">🛎 الطلبات</button><button class="tabbtn" id="tabAdm" type="button">⚙️ الإدارة</button></div>
+<div id="viewOrders">
 <div id="tblBar" class="tblbar hidden"><span class="tbtitle">الطاولات النشطة:</span><span id="tblChips" style="display:contents"></span></div>
 
 <div class="cols">
@@ -128,6 +139,14 @@
   </div>
 </div>
 
+</div>
+<div id="viewAdmin"><iframe id="admFrame" title="إدارة OV"></iframe></div>
+<script>
+(function(){var b=document.body,f=document.getElementById('admFrame'),o=document.getElementById('tabOrd'),a=document.getElementById('tabAdm');
+function show(adm){b.classList.toggle('adm',adm);o.classList.toggle('on',!adm);a.classList.toggle('on',adm);
+ if(adm&&!f.getAttribute('src'))f.setAttribute('src','admin/index.html?embed=1');window.scrollTo(0,0)}
+o.onclick=function(){show(false)};a.onclick=function(){show(true)};})();
+</script>
 <script>
 
 /* ---------- تسجيل الجهاز والإيقاف من الإدارة ---------- */
