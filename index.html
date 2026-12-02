@@ -83,6 +83,14 @@
   }
   .done-btn:active{transform:scale(.98)}
   .empty{color:var(--muted);font-size:13.5px;text-align:center;padding:26px 10px;border:1.5px dashed var(--line);border-radius:16px}
+
+.tblbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0;padding:10px 12px;background:rgba(214,173,71,.08);border:1px solid rgba(214,173,71,.25);border-radius:12px}
+.tblbar.hidden{display:none}
+.tblbar .tbtitle{color:#d6ad47;font-weight:800;font-size:14px}
+.tchip{font-family:inherit;cursor:pointer;border:1px solid rgba(214,173,71,.4);background:rgba(214,173,71,.12);color:#f7f0dd;border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px}
+.tchip .x{color:#d6ad47;margin-right:6px}
+.tchip.confirm{background:#b3452f;border-color:#b3452f;color:#ffe9e4}
+
 </style>
 </head>
 <body>
@@ -100,6 +108,7 @@
   <span class="stat"><span class="conn" id="conn"></span> <span id="connTxt">متصل</span></span>
   <span class="stat">الطلبات المفتوحة: <span id="openCount">0</span></span>
 </header>
+<div id="tblBar" class="tblbar hidden"><span class="tbtitle">الطاولات النشطة:</span><span id="tblChips" style="display:contents"></span></div>
 
 <div class="cols">
   <div class="col">
@@ -220,6 +229,33 @@ function render(){
     });
   });
 }
+let openTables = [];
+function renderTables(){
+  const bar=document.getElementById('tblBar'); const box=document.getElementById('tblChips');
+  if(!bar||!box) return;
+  if(!openTables.length){ bar.classList.add('hidden'); return; }
+  bar.classList.remove('hidden');
+  box.innerHTML='';
+  openTables.forEach(function(x){
+    const b=document.createElement('button');
+    b.className='tchip';
+    b.innerHTML='طاولة '+x.t+' <span class="x">🏁 إنهاء</span>';
+    b.onclick=function(){ confirmEnd(b,x.t); };
+    box.appendChild(b);
+  });
+}
+function confirmEnd(btn,t){
+  if(btn.getAttribute('data-c')==='1'){
+    btn.disabled=true;
+    api('api=endTable&t='+t).then(function(){ openTables=openTables.filter(function(x){ return x.t!==t; }); renderTables(); poll(); }).catch(function(){ btn.disabled=false; });
+    return;
+  }
+  btn.setAttribute('data-c','1');
+  btn.classList.add('confirm');
+  const old=btn.innerHTML;
+  btn.innerHTML='تأكيد إنهاء طاولة '+t+'؟';
+  setTimeout(function(){ if(btn.isConnected && btn.getAttribute('data-c')==='1'){ btn.setAttribute('data-c',''); btn.classList.remove('confirm'); btn.innerHTML=old; } }, 4000);
+}
 function markDone(id){
   const r = requests.find(x=>x.id===id);
   if(r){ r.done=true; r.isNew=false; }
@@ -262,7 +298,10 @@ function poll(){
   if(!LIVE) return;
   api('api=list').then(list=>{
       if(!Array.isArray(list)) throw new Error('bad');
+      const srvIds=new Set(list.map(function(r){return r.id;}));
+      requests.forEach(function(r){ if(!r.done && !srvIds.has(r.id)){ r.done=true; r.isNew=false; } });
       ingest(list);
+      api('api=tables').then(function(ts){ if(Array.isArray(ts)){ openTables=ts; renderTables(); } }).catch(function(){});
       document.getElementById('conn').classList.remove('off');
       document.getElementById('connTxt').textContent='متصل';
     }).catch(()=>{
