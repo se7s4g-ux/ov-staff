@@ -158,7 +158,7 @@ function initAudio(){
   }catch(e){}
 }
 function enableAlerts(){
-  initAudio();
+  initAudio(); try{ ovPush(true); }catch(e){}
   beep();
   try{ var el=document.documentElement; (el.requestFullscreen||el.webkitRequestFullscreen).call(el); }catch(e){}
   document.getElementById('gate').classList.add('hidden');
@@ -294,6 +294,31 @@ if(DEMO || !LIVE){
 }
 render();
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+/* ---------- إشعارات الويب (Web Push) ---------- */
+const OV_VAPID='BPeos1KkbvfV3qHeln0aOMrxTfFI6x4cn0-GJROeN7BdQ-A3A7d-QZlqg4drJ4pUfsoKjTdIpjSchNIl461qzKk';
+function ovU8(b){ var p='='.repeat((4-b.length%4)%4); var s=(b+p).replace(/-/g,'+').replace(/_/g,'/'); var r=atob(s); return Uint8Array.from(r,function(c){return c.charCodeAt(0)}); }
+function ovPushBtn(show,txt){
+  var b=document.getElementById('pushBtn');
+  if(!b){ if(!show) return; b=document.createElement('button'); b.id='pushBtn'; b.style.cssText='border:none;cursor:pointer;font-family:inherit;font-weight:800;font-size:13px;background:#d6ad47;color:#241a05;border-radius:999px;padding:8px 14px';
+    b.onclick=function(){ ovPush(true); }; var h=document.querySelector('header'); if(h) h.appendChild(b); }
+  if(b){ b.style.display=show?'':'none'; if(txt) b.textContent=txt; }
+}
+async function ovPush(ask){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window)){ return 'unsupported'; }
+    var reg=await navigator.serviceWorker.ready;
+    if(Notification.permission==='default' && ask){ await Notification.requestPermission(); }
+    if(Notification.permission!=='granted'){ ovPushBtn(true,'🔔 فعّل إشعارات التطبيق'); return Notification.permission; }
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub){ sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:ovU8(OV_VAPID)}); }
+    var r=await api('api=pushSub&s='+encodeURIComponent(JSON.stringify(sub.toJSON())));
+    if(r&&r.ok){ ovPushBtn(false); return 'ok'; }
+    ovPushBtn(true,'🔔 أعد تفعيل الإشعارات'); return 'srv';
+  }catch(e){ ovPushBtn(true,'🔔 فعّل إشعارات التطبيق'); return 'err'; }
+}
+setTimeout(function(){ ovPush(false); }, 2500);
+
 </script>
 </body>
 </html>
