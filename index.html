@@ -247,14 +247,30 @@ function renderTables(){
 function confirmEnd(btn,t){
   if(btn.getAttribute('data-c')==='1'){
     btn.disabled=true;
-    api('api=endTable&t='+t).then(function(){ openTables=openTables.filter(function(x){ return x.t!==t; }); renderTables(); poll(); }).catch(function(){ btn.disabled=false; });
+    api('api=endTable&t='+t).then(function(r){
+      if(r && typeof r.total==='number'){
+        btn.innerHTML='اتقفلت — الحساب '+r.total+' ر.س';
+        setTimeout(function(){ openTables=openTables.filter(function(x){ return x.t!==t; }); renderTables(); }, 5000);
+        poll();
+      } else {
+        openTables=openTables.filter(function(x){ return x.t!==t; }); renderTables(); poll();
+      }
+    }).catch(function(){ btn.disabled=false; });
     return;
   }
   btn.setAttribute('data-c','1');
   btn.classList.add('confirm');
   const old=btn.innerHTML;
-  btn.innerHTML='تأكيد إنهاء طاولة '+t+'؟';
-  setTimeout(function(){ if(btn.isConnected && btn.getAttribute('data-c')==='1'){ btn.setAttribute('data-c',''); btn.classList.remove('confirm'); btn.innerHTML=old; } }, 4000);
+  btn.innerHTML='جارِ حساب الفاتورة...';
+  api('api=tableBill&t='+t).then(function(r){
+    if(!btn.isConnected || btn.getAttribute('data-c')!=='1') return;
+    if(r && r.ok && typeof r.total==='number'){
+      btn.innerHTML='الحساب '+r.total+' ر.س'+(r.orders?(' · '+r.orders+' طلب'):'')+' — تأكيد الإنهاء؟';
+    } else {
+      btn.innerHTML='تأكيد إنهاء طاولة '+t+'؟';
+    }
+  }).catch(function(){ if(btn.isConnected && btn.getAttribute('data-c')==='1') btn.innerHTML='تأكيد إنهاء طاولة '+t+'؟'; });
+  setTimeout(function(){ if(btn.isConnected && btn.getAttribute('data-c')==='1'){ btn.setAttribute('data-c',''); btn.classList.remove('confirm'); btn.innerHTML=old; } }, 8000);
 }
 function markDone(id){
   const r = requests.find(x=>x.id===id);
