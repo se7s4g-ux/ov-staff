@@ -120,6 +120,25 @@
 </div>
 
 <script>
+
+/* ---------- تسجيل الجهاز والإيقاف من الإدارة ---------- */
+const DEV_ID = (function(){ try{ var d=localStorage.getItem('ov_dev'); if(!d){ d='d'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-3); localStorage.setItem('ov_dev',d);} return d; }catch(e){ return 'd'+Math.random().toString(36).slice(2,9); } })();
+const DEV_LABEL = (function(){ var u=navigator.userAgent||''; var m=u.match(/Android [\d.]+; ([^)]+?)( Build|\))/); var t=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?('Android'+(m?' '+m[1]:'')):/Windows/.test(u)?'Windows':/Mac/.test(u)?'Mac':'جهاز'; return t+' · '+DEV_ID.slice(1,5); })();
+let __devLast = 0;
+function devOverlay(st){
+  var el = document.getElementById('devBlock');
+  if(st==='active'){ window.__blocked=false; if(el) el.remove(); return; }
+  window.__blocked=true;
+  if(!el){ el=document.createElement('div'); el.id='devBlock';
+    el.style.cssText='position:fixed;inset:0;z-index:2147483647;background:radial-gradient(circle at top,#234d35 0,#07160f 60%,#030906 100%);color:#f7f0dd;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;font-family:Cairo,Tahoma,Arial,sans-serif';
+    document.body.appendChild(el); }
+  el.innerHTML='<div style="width:76px;height:76px;border-radius:50%;border:2px solid #d6ad47;display:flex;align-items:center;justify-content:center;font-weight:800;color:#d6ad47;font-size:26px;margin-bottom:18px">OV</div><div style="font-size:22px;font-weight:800;color:#d6ad47;margin-bottom:10px">'+(st==='deleted'?'تم حذف هذا الجهاز':'تم إيقاف هذا الجهاز')+'</div><div style="font-size:15px;line-height:1.8;opacity:.85">'+(st==='deleted'?'الجهاز ده اتشال من النظام. كلم الإدارة لو محتاج تستخدمه.':'الإدارة أوقفت الشاشة دي مؤقتاً. كلم الإدارة عشان تتفعل تاني.')+'</div>';
+}
+function devPing(){
+  if(Date.now()-__devLast < 25000) return; __devLast = Date.now();
+  try{ api('api=ping&dev='+encodeURIComponent(DEV_ID)+'&n='+encodeURIComponent(DEV_LABEL)).then(function(r){ if(r&&r.status) devOverlay(r.status); }).catch(function(){}); }catch(e){}
+}
+
 /* ================= الإعداد ================= */
 const POLL_SECONDS = 4;
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
@@ -239,6 +258,7 @@ function ingest(list){
   render();
 }
 function poll(){
+  devPing(); if(window.__blocked) return;
   if(!LIVE) return;
   api('api=list').then(list=>{
       if(!Array.isArray(list)) throw new Error('bad');
